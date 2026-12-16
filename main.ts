@@ -1,8 +1,10 @@
 // Kestrel breakout bot for the solana-bars-1h replay (evening variant).
 //
 // Different animal from a plain momentum ranker: this bot only buys a name
-// that is (a) above its own 26-bar EMA, (b) closing within 0.5% of its
-// prior 18-bar high (a Donchian breakout, not just a good return), with the
+// that is (a) above its own 26-bar EMA, (b) closing through its prior
+// 18-bar high (a Donchian breakout, not just a good return; a first cut
+// that accepted closes merely near the high churned 22 trades on dev for
+// -113.88 USDC, mostly fees, so near-misses no longer count), with the
 // last 6h also positive, and (c) not in a volatility blow-off. It holds
 // at most two names at the
 // 25% weight cap, so half the book stays in cash even fully invested;
@@ -114,7 +116,7 @@ function breakoutScore(symbol: string): number | null {
   const close = s.closes[s.closes.length - 1]!;
   if (close <= s.ema) return null;
   const priorHigh = Math.max(...s.highs.slice(-BREAKOUT_BARS - 1, -1));
-  if (close < 0.995 * priorHigh) return null;
+  if (close <= priorHigh) return null;
   const ret = logReturn(s, BREAKOUT_BARS);
   const recent = logReturn(s, 6);
   if (ret === null || ret <= 0 || recent === null || recent <= 0) return null;
