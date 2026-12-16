@@ -30,6 +30,17 @@ full weight. This bot is far pickier:
 
 Deterministic: no clock, no randomness, no environment reads.
 
+## Honest dev results
+
+Graded locally with the kit's grade-local (process driver) on the
+published dev window (136 hourly bars, a broad downtrend): net PnL
+-47.67 USDC on 10,000 USDC capital (-0.48%), 10 trades over 3 symbols,
+max drawdown 0.48%, guardrails met. House buy-and-hold on the same
+window lost about 869 USDC, so the edge here is mostly staying in cash.
+In a strong straight-up final window this bot will lag buy-and-hold:
+it waits for breakouts, holds at most 2 names and keeps half in cash.
+One dev window is not a promise either way.
+
 ## Layout
 
 - `main.ts` is the entrypoint (Node 22, standard library only).
