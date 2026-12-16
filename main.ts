@@ -10,10 +10,12 @@
 // 25% weight cap, so half the book stays in cash even fully invested;
 // buy-and-hold, the bar to beat, is 100% in all seven names from bar one.
 //
-// Regime gate: SOL is the market proxy. When SOL closes below its 26-bar
-// EMA and its 18h return is worse than -1.5%, the tape is treated as a
-// downtrend: everything is sold and no new buys open until SOL reclaims
-// the EMA. Cash in a falling tape is most of the edge here.
+// Regime gate: SOL is the market proxy. New buys only open while SOL
+// itself closes above its 26-bar EMA (breakouts against a falling market
+// are mostly false: tightening the breakout alone still lost 147 USDC on
+// dev). When SOL is below its EMA and its 18h return is worse than
+// -1.5%, the tape is a downtrend: everything is sold. Cash in a falling
+// tape is most of the edge here.
 //
 // Exits run every bar: a 5% trailing stop from the highest close since
 // entry, a close back under the 26-bar EMA, or the regime gate flipping
@@ -134,6 +136,13 @@ function riskOff(): boolean {
   return close < sol.ema && ret !== null && ret < REGIME_RETURN_FLOOR;
 }
 
+/** Entries need the market itself trending up, not merely not collapsing. */
+function marketUp(): boolean {
+  const sol = series.get('SOL');
+  if (sol === undefined || sol.ema === null) return false;
+  return sol.closes[sol.closes.length - 1]! > sol.ema;
+}
+
 await runBars({
   onBatch(state: BarsState, batch) {
     for (const fill of batch.fills) if (fill.status === 'filled') filledTrades++;
@@ -212,7 +221,7 @@ await runBars({
       return cash;
     };
 
-    if (pendingBuys !== null && sells.length === 0 && !off && tradable > cooldownUntil) {
+    if (pendingBuys !== null && sells.length === 0 && !off && marketUp() && tradable > cooldownUntil) {
       let cash = state.cash;
       const target = (BigInt(caps.max_weight_bps) * state.equity) / BPS;
       for (const symbol of pendingBuys) {
@@ -222,7 +231,7 @@ await runBars({
     }
 
     const isCheck = tradable >= EMA_BARS && (tradable - EMA_BARS) % CHECK_EVERY === 0;
-    if (isCheck && !off && tradable > cooldownUntil) {
+    if (isCheck && !off && marketUp() && tradable > cooldownUntil) {
       const ranked = state.hello.symbols
         .map(({ symbol }) => ({ symbol, s: breakoutScore(symbol) }))
         .filter((x): x is { symbol: string; s: number } => x.s !== null)

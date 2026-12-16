@@ -13,9 +13,10 @@ full weight. This bot is far pickier:
   returns and hourly volatility under a blow-off ceiling.
 - Holds at most the top 2 qualifying names at the 25% weight cap each,
   so at least half the book stays in cash even fully invested.
-- SOL is the regime proxy: when SOL is under its 26-bar EMA with an 18h
-  return worse than -1.5%, everything is sold and no new buys open.
-  Cash in a downtrend is the point.
+- SOL is the regime proxy: new buys only open while SOL itself closes
+  above its 26-bar EMA, and when SOL is under that EMA with an 18h
+  return worse than -1.5%, everything is sold. Cash in a downtrend is
+  the point.
 - Exits run every bar: 5% trailing stop from the highest close since
   entry, a close back under the 26-bar EMA, or the regime flipping off.
   A 10% drawdown from peak equity flattens the book for 18 bars.
