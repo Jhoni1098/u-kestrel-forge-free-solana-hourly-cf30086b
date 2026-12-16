@@ -1,9 +1,12 @@
 // Kestrel breakout bot for the solana-bars-1h replay (evening variant).
 //
 // Different animal from a plain momentum ranker: this bot only buys a name
-// that is (a) above its own 26-bar EMA, (b) closing within 0.5% of its
-// prior 18-bar high (a Donchian-style breakout, not just a good return),
-// and (c) not in a volatility blow-off. It holds at most two names at the
+// that is (a) above its own 26-bar EMA, (b) closing through its prior
+// 18-bar high (a Donchian breakout, not just a good return; a first cut
+// that accepted closes merely near the high churned 22 trades on dev for
+// -113.88 USDC, mostly fees, so near-misses no longer count), with the
+// last 6h also positive, and (c) not in a volatility blow-off. It holds
+// at most two names at the
 // 25% weight cap, so half the book stays in cash even fully invested;
 // buy-and-hold, the bar to beat, is 100% in all seven names from bar one.
 //
@@ -12,12 +15,12 @@
 // downtrend: everything is sold and no new buys open until SOL reclaims
 // the EMA. Cash in a falling tape is most of the edge here.
 //
-// Exits run every bar: a 4% trailing stop from the highest close since
+// Exits run every bar: a 5% trailing stop from the highest close since
 // entry, a close back under the 26-bar EMA, or the regime gate flipping
 // risk-off. A 10% portfolio drawdown from peak flattens the book and
 // cools down for 18 bars (guardrail allows 25%; no need to spend it).
 //
-// Rebalance checks run every 6 bars starting once 26 bars of history
+// Rebalance checks run every 12 bars starting once 26 bars of history
 // exist. Costs (10 bps fee + 5 bps slippage + pool impact per side)
 // punish churn, so kept positions are never resized and a name that
 // still qualifies is simply left alone.
@@ -36,12 +39,11 @@ import { BPS, runBars, type BarsState, type BuyInput, type OrderInput, type Sell
 
 const EMA_BARS = 26;
 const BREAKOUT_BARS = 18;
-const CHECK_EVERY = 6;
+const CHECK_EVERY = 12;
 const TOP_N = 2;
-const BREAKOUT_TOLERANCE = 0.995;
-const VOL_CEILING = 0.02;
+const VOL_CEILING = 0.015;
 const REGIME_RETURN_FLOOR = -0.015;
-const TRAIL_FRACTION = 0.96;
+const TRAIL_FRACTION = 0.95;
 const KILL_FRACTION = 0.9;
 const COOLDOWN_BARS = 18;
 const MAX_SLIPPAGE_BPS = 800;
@@ -112,9 +114,10 @@ function breakoutScore(symbol: string): number | null {
   const close = s.closes[s.closes.length - 1]!;
   if (close <= s.ema) return null;
   const priorHigh = Math.max(...s.highs.slice(-BREAKOUT_BARS - 1, -1));
-  if (close < BREAKOUT_TOLERANCE * priorHigh) return null;
+  if (close <= priorHigh) return null;
   const ret = logReturn(s, BREAKOUT_BARS);
-  if (ret === null || ret <= 0) return null;
+  const recent = logReturn(s, 6);
+  if (ret === null || ret <= 0 || recent === null || recent <= 0) return null;
   const vol = hourlyVol(s, BREAKOUT_BARS);
   if (vol > VOL_CEILING) return null;
   // Reward the breakout itself, not just the run-up: distance through

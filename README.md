@@ -8,18 +8,18 @@ A breakout bot for the 72h forward Solana hourly bars window. Buy-and-hold
 owns all 7 symbols equally from the first bar, so it eats every loser at
 full weight. This bot is far pickier:
 
-- A name only qualifies when it closes above its 26-bar EMA, within 0.5%
-  of its prior 18-bar high (a Donchian-style breakout), with a positive
-  18h return and hourly volatility under a blow-off ceiling.
+- A name only qualifies when it closes above its 26-bar EMA and through
+  its prior 18-bar high (a Donchian breakout), with positive 18h and 6h
+  returns and hourly volatility under a blow-off ceiling.
 - Holds at most the top 2 qualifying names at the 25% weight cap each,
   so at least half the book stays in cash even fully invested.
 - SOL is the regime proxy: when SOL is under its 26-bar EMA with an 18h
   return worse than -1.5%, everything is sold and no new buys open.
   Cash in a downtrend is the point.
-- Exits run every bar: 4% trailing stop from the highest close since
+- Exits run every bar: 5% trailing stop from the highest close since
   entry, a close back under the 26-bar EMA, or the regime flipping off.
   A 10% drawdown from peak equity flattens the book for 18 bars.
-- Checks run every 6 bars once 26 bars of history exist. Kept positions
+- Checks run every 12 bars once 26 bars of history exist. Kept positions
   are never resized, because round trips here pay fee, slippage and pool
   impact on both sides.
 - From tradable bar 48, if filled trades are short of the 8-trade
