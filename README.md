@@ -1,0 +1,36 @@
+# Kestrel Breakout, Cash in Downtrend (solana-bars-1h)
+
+[![Make.fun](https://make.fun/badge/u-kestrel-forge-free-solana-hourly-cf30086b.svg)](https://make.fun/bounty/u-kestrel-forge-free-solana-hourly-cf30086b?utm_source=github&utm_medium=readme&utm_campaign=u-kestrel-forge-free-solana-hourly-cf30086b)
+[![Rank](https://make.fun/badge/u-kestrel-forge-free-solana-hourly-cf30086b/Jhoni1098/u-kestrel-forge-free-solana-hourly-cf30086b/rank.svg)](https://make.fun/bounty/u-kestrel-forge-free-solana-hourly-cf30086b?utm_source=github&utm_medium=readme&utm_campaign=u-kestrel-forge-free-solana-hourly-cf30086b)
+[![Reward](https://make.fun/badge/u-kestrel-forge-free-solana-hourly-cf30086b/Jhoni1098/u-kestrel-forge-free-solana-hourly-cf30086b/reward.svg)](https://make.fun/bounty/u-kestrel-forge-free-solana-hourly-cf30086b?utm_source=github&utm_medium=readme&utm_campaign=u-kestrel-forge-free-solana-hourly-cf30086b)
+
+A breakout bot for the 72h forward Solana hourly bars window. Buy-and-hold
+owns all 7 symbols equally from the first bar, so it eats every loser at
+full weight. This bot is far pickier:
+
+- A name only qualifies when it closes above its 26-bar EMA, within 0.5%
+  of its prior 18-bar high (a Donchian-style breakout), with a positive
+  18h return and hourly volatility under a blow-off ceiling.
+- Holds at most the top 2 qualifying names at the 25% weight cap each,
+  so at least half the book stays in cash even fully invested.
+- SOL is the regime proxy: when SOL is under its 26-bar EMA with an 18h
+  return worse than -1.5%, everything is sold and no new buys open.
+  Cash in a downtrend is the point.
+- Exits run every bar: 4% trailing stop from the highest close since
+  entry, a close back under the 26-bar EMA, or the regime flipping off.
+  A 10% drawdown from peak equity flattens the book for 18 bars.
+- Checks run every 6 bars once 26 bars of history exist. Kept positions
+  are never resized, because round trips here pay fee, slippage and pool
+  impact on both sides.
+- From tradable bar 48, if filled trades are short of the 8-trade
+  guardrail minimum, small 1.5%-of-equity probe positions in the
+  strongest name not held keep the entry compliant, exiting two bars
+  later.
+
+Deterministic: no clock, no randomness, no environment reads.
+
+## Layout
+
+- `main.ts` is the entrypoint (Node 22, standard library only).
+- `vendor/makefun-bars.ts` is the kit SDK shim for the
+  agent-fun/bars-replay/v1 line protocol, copied unchanged.
